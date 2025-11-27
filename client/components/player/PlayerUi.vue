@@ -24,6 +24,12 @@
           </button>
         </ui-tooltip>
 
+        <ui-tooltip v-if="!isPodcast" direction="top" :text="$strings.LabelViewClips">
+          <button :aria-label="$strings.LabelViewClips" class="text-gray-300 hover:text-white mx-1 lg:mx-2" @mousedown.prevent @mouseup.prevent @click.stop="$emit('showClips')">
+            <span class="material-symbols text-2xl">content_cut</span>
+          </button>
+        </ui-tooltip>
+
         <ui-tooltip v-if="chapters.length" direction="top" :text="$strings.LabelViewChapters">
           <button :aria-label="$strings.LabelViewChapters" class="text-gray-300 hover:text-white mx-1 lg:mx-2" @mousedown.prevent @mouseup.prevent @click.stop="showChapters">
             <span class="material-symbols text-2xl">format_list_bulleted</span>

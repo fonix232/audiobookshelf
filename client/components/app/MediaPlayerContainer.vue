@@ -51,11 +51,14 @@
       @nextItemInQueue="playNextItemInQueue"
       @close="closePlayer"
       @showBookmarks="showBookmarks"
+      @showClips="showClips"
       @showSleepTimer="showSleepTimerModal = true"
       @showPlayerQueueItems="showPlayerQueueItemsModal = true"
     />
 
     <modals-bookmarks-modal v-model="showBookmarksModal" :bookmarks="bookmarks" :current-time="bookmarkCurrentTime" :playback-rate="currentPlaybackRate" :library-item-id="libraryItemId" @select="selectBookmark" />
+
+    <modals-clips-modal v-model="showClipsModal" :current-time="clipCurrentTime" :playback-rate="currentPlaybackRate" :audio-duration="totalDuration" :library-item-id="libraryItemId" :episode-id="episodeId" :audio-tracks="audioTracks" @select="selectClip" />
 
     <modals-sleep-timer-modal v-model="showSleepTimerModal" :timer-set="sleepTimerSet" :timer-type="sleepTimerType" :remaining="sleepTimerRemaining" :has-chapters="!!chapters.length" @set="setSleepTimer" @cancel="cancelSleepTimer" @increment="incrementSleepTimer" @decrement="decrementSleepTimer" />
 
@@ -71,8 +74,11 @@ export default {
     return {
       playerHandler: new PlayerHandler(this),
       totalDuration: 0,
+      audioTracks: [],
       showBookmarksModal: false,
       bookmarkCurrentTime: 0,
+      showClipsModal: false,
+      clipCurrentTime: 0,
       playerLoading: false,
       isPlaying: false,
       currentTime: 0,
@@ -314,6 +320,10 @@ export default {
       if (this.$refs.audioPlayer) {
         this.$refs.audioPlayer.setDuration(duration)
       }
+      // Update audioTracks from player
+      if (this.playerHandler.player && this.playerHandler.player.audioTracks) {
+        this.audioTracks = this.playerHandler.player.audioTracks
+      }
     },
     setBufferTime(buffertime) {
       if (this.$refs.audioPlayer) {
@@ -327,6 +337,17 @@ export default {
     selectBookmark(bookmark) {
       this.seek(bookmark.time)
       this.showBookmarksModal = false
+    },
+    showClips() {
+      this.clipCurrentTime = this.currentTime
+      this.showClipsModal = true
+      if (this.isPlaying) {
+        this.playerHandler.pause()
+      }
+    },
+    selectClip(clip) {
+      this.seek(clip.startTime)
+      this.showClipsModal = false
     },
     closePlayer() {
       this.playerHandler.closePlayer()

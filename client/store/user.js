@@ -1,6 +1,7 @@
 export const state = () => ({
   user: null,
   accessToken: null,
+  clips: [],
   settings: {
     orderBy: 'media.metadata.title',
     orderDesc: false,
@@ -41,6 +42,16 @@ export const getters = {
     if (!state.user?.bookmarks) return []
     return state.user.bookmarks.filter((bm) => bm.libraryItemId === libraryItemId)
   },
+  getUserClipsForItem:
+    (state) =>
+    (libraryItemId, episodeId = null) => {
+      if (!state.clips) return []
+      return state.clips.filter((clip) => {
+        if (clip.libraryItemId !== libraryItemId) return false
+        if (episodeId && clip.episodeId !== episodeId) return false
+        return true
+      })
+    },
   getUserSetting: (state) => (key) => {
     return state.settings?.[key] || null
   },
@@ -166,6 +177,57 @@ export const actions = {
         // Calling function handles redirect to login
         throw error
       })
+  },
+  async fetchClips({ commit }) {
+    try {
+      const response = await this.$axios.$get('/api/me/clips')
+      commit('setClips', response.clips || [])
+      return response.clips
+    } catch (error) {
+      console.error('Failed to fetch clips', error)
+      return []
+    }
+  },
+  async fetchItemClips({ commit }, { libraryItemId, episodeId = null }) {
+    try {
+      const params = episodeId ? { episodeId } : {}
+      const response = await this.$axios.$get(`/api/me/item/${libraryItemId}/clips`, { params })
+      return response.clips || []
+    } catch (error) {
+      console.error('Failed to fetch item clips', error)
+      return []
+    }
+  },
+  async createClip({ commit }, { libraryItemId, startTime, endTime, title, note, episodeId = null }) {
+    try {
+      const payload = { startTime, endTime, title, note, episodeId }
+      const clip = await this.$axios.$post(`/api/me/item/${libraryItemId}/clip`, payload)
+      commit('addClip', clip)
+      return clip
+    } catch (error) {
+      console.error('Failed to create clip', error)
+      throw error
+    }
+  },
+  async updateClip({ commit }, { clipId, updates }) {
+    try {
+      const clip = await this.$axios.$patch(`/api/me/clip/${clipId}`, updates)
+      commit('updateClip', clip)
+      return clip
+    } catch (error) {
+      console.error('Failed to update clip', error)
+      throw error
+    }
+  },
+  async deleteClip({ commit }, clipId) {
+    try {
+      await this.$axios.$delete(`/api/me/clip/${clipId}`)
+      commit('removeClip', clipId)
+      return true
+    } catch (error) {
+      console.error('Failed to delete clip', error)
+      throw error
+    }
   }
 }
 
@@ -199,5 +261,21 @@ export const mutations = {
     if (!settings) return
     localStorage.setItem('userSettings', JSON.stringify(settings))
     state.settings = settings
+  },
+  setClips(state, clips) {
+    state.clips = clips || []
+  },
+  addClip(state, clip) {
+    if (!state.clips) state.clips = []
+    state.clips.push(clip)
+  },
+  updateClip(state, updatedClip) {
+    const index = state.clips.findIndex((c) => c.id === updatedClip.id)
+    if (index >= 0) {
+      state.clips.splice(index, 1, updatedClip)
+    }
+  },
+  removeClip(state, clipId) {
+    state.clips = state.clips.filter((c) => c.id !== clipId)
   }
 }
